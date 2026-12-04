@@ -1,0 +1,5 @@
+.venv/
+events.db
+*.pt
+*.avi
+__pycache__/
