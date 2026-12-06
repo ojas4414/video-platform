@@ -3,3 +3,7 @@ events.db
 *.pt
 *.avi
 __pycache__/
+.pytest_cache/
+frame0.png
+edited.png
+*.png
