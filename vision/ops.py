@@ -26,4 +26,15 @@ def max_pool(x):
             max_p[i,j]=x[2*i:2*i+2, 2*j:2*j+2].max()
     return max_p
 
+def maxpool_backward(r, dp):
+    h, w = r.shape
+    dr = np.zeros((h, w))
+    for i in range(h // 2):
+        for j in range(w // 2):
+            block = r[2*i:2*i+2, 2*j:2*j+2]
+            row, col = divmod(np.argmax(block), 2)
+            dr[2*i + row, 2*j + col] = dp[i, j]
+    return dr
 
+def relu_backward(x, dr):
+    return dr * (x > 0)
