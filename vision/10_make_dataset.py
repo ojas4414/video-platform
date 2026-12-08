@@ -3,21 +3,20 @@ import cv2
 import numpy as np
 db=sqlite3.connect("events.db")
 rows=db.execute(
-    "SELECT name, frame_no, x1, y1, x2, y2 FROM detections"
+    "SELECT name, frame_no, x1, y1, x2, y2 FROM detections ORDER BY frame_no"
 )
 
 video=cv2.VideoCapture("vtest.avi")
 x=[]
 y=[]
+fr=[]
 boxes={}
-rows_dict=(dict(r) for r in rows)
 for row in rows:
-    
-    name,  frame_no, x1, y1, x2, y2=row
+    name, frame_no, x1, y1, x2, y2=row
     video.set(cv2.CAP_PROP_POS_FRAMES,frame_no)
     ok,frame=video.read()
     if not ok:
-            continue
+        continue
     h, w = frame.shape[:2]
     x1 = max(0, x1)
     y1 = max(0, y1)
@@ -28,22 +27,14 @@ for row in rows:
     boxes.setdefault(frame_no, []).append((x1, y1, x2, y2))
     crop=frame[y1:y2, x1:x2]
     crop = cv2.resize(crop, (32, 32))
-    if name=="person":
-        x.append(crop)
-        y.append(1)
-    else:
-        x.append(crop)
-        y.append(0)
-print(sum(y))  
-print(len(x), len(y))
-
+    x.append(crop)
+    y.append(1 if name=="person" else 0)
+    fr.append(frame_no)
 
 def overlaps(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 np.random.seed(0)
-h = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
-w = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
 frames = list(boxes)
 persons = sum(y)
 need = persons - (len(y) - persons)
@@ -66,11 +57,9 @@ while count < need:
     crop = cv2.resize(frame[box[1]:box[3], box[0]:box[2]], (32, 32))
     x.append(crop)
     y.append(0)
+    fr.append(f)
     count += 1
 
-np.savez("dataset.npz", X=np.array(x), y=np.array(y))
-print(np.array(x).shape, np.array(y).shape)
+np.savez("dataset.npz", X=np.array(x), y=np.array(y), F=np.array(fr))
+print(np.array(x).shape, np.array(y).shape, np.array(fr).shape)
 print(sum(y), len(y) - sum(y))
-
-
-
